@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>p</title>
+  <style>
+    /* รีเซ็ตค่าเริ่มต้นและจัดหน้าจอให้อยู่กึ่งกลาง */
+    body {
+      margin: 0;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background-color: #ffffff;
+      overflow: hidden;
+      user-select: none; /* ห้ามคลุมดำ */
+      -webkit-user-select: none;
+    }
+
+    /* พื้นที่ตาราง */
+    #grid {
+      display: grid;
+      gap: 1px; /* ระยะห่างระหว่างช่อง */
+      background-color: #d1d5db; /* สีพื้นหลังร่อง (gray-300) */
+      border: 2px solid #d1d5db;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+      touch-action: none; /* ปิดการตอบสนองต่อการสัมผัสพื้นฐาน */
+    }
+
+    /* สไตล์ของแต่ละช่อง */
+    .cell {
+      background-color: #ffffff; /* สีช่องว่าง (white) */
+      /* ปรับขนาดช่องให้ยืดหยุ่นตามขนาดหน้าจอ (clamp) */
+      width: clamp(8px, 2vmin, 35px);
+      height: clamp(8px, 2vmin, 35px);
+      transition: background-color 0.1s ease-in-out, box-shadow 0.1s ease-in-out;
+    }
+
+    /* สไตล์เมื่อช่องถูกวาด (Active) */
+    .cell.active {
+      background-color: #ef4444; /* สีแดง (red-500) */
+      box-shadow: 0 0 10px rgba(239, 68, 68, 0.8); /* แสงเรืองรองสีแดง */
+      z-index: 10;
+      position: relative;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- คอนเทนเนอร์สำหรับใส่ตาราง -->
+  <div id="grid"></div>
+
+  <script>
+    // พิกัดของรูปหัวใจขนาดใหญ่ (วาดเป็นเส้นเดียวต่อเนื่อง)
+    const heartOutlineContinuous = [
+      [4, 12],
+      [3, 11], [2, 10], [1, 9], [0, 8], [0, 7], [0, 6], [0, 5], [0, 4], [1, 3], [2, 2], [3, 1],
+      [4, 0], [5, 0], [6, 0], [7, 0], [8, 0],
+      [9, 1], [10, 2], [11, 3], [12, 4], [13, 5], [14, 6], [15, 7], [16, 8], [17, 9], [18, 10], [19, 11], [20, 12],
+      [19, 13], [18, 14], [17, 15], [16, 16], [15, 17], [14, 18], [13, 19], [12, 20], [11, 21], [10, 22], [9, 23],
+      [8, 24], [7, 24], [6, 24], [5, 24], [4, 24],
+      [3, 23], [2, 22], [1, 21], [0, 20], [0, 19], [0, 18], [0, 17], [0, 16], [1, 15], [2, 14], [3, 13],
+      [4, 12]
+    ];
+
+    const ROWS = 30;
+    const COLS = 45;
+
+    const heartWidth = 25; 
+    const heartHeight = 21; 
+    // คำนวณเพื่อจัดกึ่งกลาง
+    const ROW_OFFSET = Math.floor((ROWS - heartHeight) / 2);
+    const COL_OFFSET = Math.floor((COLS - heartWidth) / 2);
+
+    // แปลงพิกัดให้อยู่ตรงกลางตาราง
+    const absoluteHeart = heartOutlineContinuous.map(([r, c]) => ({
+      r: r + ROW_OFFSET,
+      c: c + COL_OFFSET
+    }));
+
+    const gridElement = document.getElementById('grid');
+    // กำหนดจำนวนคอลัมน์ให้กับ CSS Grid
+    gridElement.style.gridTemplateColumns = `repeat(${COLS}, minmax(0, 1fr))`;
+
+    // ออบเจกต์สำหรับเก็บ DOM ของแต่ละเซลล์ เพื่อให้เรียกใช้ได้รวดเร็ว
+    const cellMap = {};
+
+    // สร้างตารางและใส่ลงใน DOM
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const cell = document.createElement('div');
+        cell.className = 'cell';
+        gridElement.appendChild(cell);
+        
+        // เก็บอ้างอิงของแต่ละช่องไว้ใน cellMap โดยใช้พิกัดเป็นคีย์
+        cellMap[`${r},${c}`] = cell;
+      }
+    }
+
+    // ฟังก์ชันเริ่มแอนิเมชัน
+    let currentIndex = 0;
+    const timer = setInterval(() => {
+      if (currentIndex < absoluteHeart.length) {
+        const { r, c } = absoluteHeart[currentIndex];
+        const key = `${r},${c}`;
+        
+        // ถ้ามีช่องนั้นอยู่จริง ให้เพิ่มคลาส 'active' เข้าไปเพื่อเปลี่ยนสี
+        if (cellMap[key]) {
+          cellMap[key].classList.add('active');
+        }
+        
+        currentIndex++;
+      } else {
+        // เมื่อวาดครบแล้วให้หยุด Timer
+        clearInterval(timer);
+      }
+    }, 120); // ความเร็ว 120ms ต่อช่อง
+  </script>
+</body>
+</html>
